@@ -1,0 +1,251 @@
+# ==========================================
+# Flood Insurance Costs and Median Income
+# ==========================================
+
+# 1. Install and load packages
+packages <- c("tidyverse", "ggplot2", "corrplot")
+
+installed <- packages %in% rownames(installed.packages())
+if (any(!installed)) {
+  install.packages(packages[!installed])
+}
+
+library(readr)
+library(ggplot2)
+library(corrplot)
+
+# 2. Create the dataset
+data <- data.frame(
+  unique = c(
+    "al", "ak", "az", "ar", "ca", "co", "ct", "de",
+    "fl", "ga", "hi", "id", "il", "in", "ia", "ks",
+    "ky", "la", "me", "md", "ma", "mi", "mn", "ms",
+    "mo", "mt", "ne", "nv", "nh", "nj", "nm", "ny",
+    "nc", "nd", "oh", "ok", "or", "pa", "ri", "sc",
+    "sd", "tn", "tx", "ut", "vt", "va", "wa", "wv",
+    "wi", "wy"
+  ),
+  
+  flood = c(
+    666, 901, 660, 811, 786, 851, 1372, 732,
+    544, 762, 660, 681, 1024, 958, 1020, 835,
+    934, 716, 1049, 570, 1224, 984, 875, 667,
+    994, 694, 973, 681, 1041, 984, 820, 1135,
+    820, 659, 1004, 825, 891, 1115, 1373, 673,
+    892, 830, 599, 646, 1359, 737, 898, 1075,
+    945, 833
+  ),
+  
+  median_income = c(
+    68410, 102500, 86570, 68060, 100800, 102500,
+    101400, 99800, 77920, 82100, 105100, 87840,
+    93270, 76180, 81890, 85540, 73750, 60670,
+    95150, 116300, 118500, 76800, 95160, 57840,
+    84700, 86770, 100600, 88880, 112100, 111400,
+    67620, 86900, 80250, 85060, 85150, 75390,
+    92740, 85880, 96880, 82320, 82460, 75250,
+    85060, 102900, 95290, 100000, 112600, 61770,
+    88020, 81030
+  )
+)
+
+# 3. Examine the dataset
+head(data)
+str(data)
+summary(data)
+
+# 4. Descriptive statistics
+data %>%
+  summarise(
+    mean_flood = mean(flood),
+    median_flood = median(flood),
+    sd_flood = sd(flood),
+    min_flood = min(flood),
+    max_flood = max(flood),
+    mean_income = mean(median_income),
+    median_income = median(median_income),
+    sd_income = sd(median_income),
+    min_income = min(median_income),
+    max_income = max(median_income)
+  )
+
+# ==========================================
+# 5. Distribution of Flood Insurance Costs
+# ==========================================
+
+ggplot(data, aes(x = flood)) +
+  geom_histogram(
+    bins = 10,
+    fill = "steelblue",
+    color = "black"
+  ) +
+  labs(
+    title = "Distribution of Flood Insurance Costs",
+    x = "Flood Insurance Cost ($)",
+    y = "Number of States"
+  ) +
+  theme_minimal()
+
+# ==========================================
+# 6. Distribution of Median Income
+# ==========================================
+
+ggplot(data, aes(x = median_income)) +
+  geom_histogram(
+    bins = 10,
+    fill = "darkseagreen",
+    color = "black"
+  ) +
+  labs(
+    title = "Distribution of Median Household Income",
+    x = "Median Household Income ($)",
+    y = "Number of States"
+  ) +
+  theme_minimal()
+
+# ==========================================
+# 7. Flood Insurance Costs by State
+# ==========================================
+
+ggplot(data, aes(x = reorder(unique, flood),
+                 y = flood)) +
+  geom_col(fill = "steelblue") +
+  labs(
+    title = "Flood Insurance Costs by State",
+    x = "State",
+    y = "Flood Insurance Cost ($)"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 90,
+                               hjust = 1)
+  )
+
+# ==========================================
+# 8. Median Income by State
+# ==========================================
+
+ggplot(data, aes(x = reorder(unique, median_income),
+                 y = median_income)) +
+  geom_col(fill = "darkseagreen") +
+  labs(
+    title = "Median Household Income by State",
+    x = "State",
+    y = "Median Household Income ($)"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 90,
+                               hjust = 1)
+  )
+
+# ==========================================
+# 9. Flood Insurance vs. Median Income
+# ==========================================
+
+ggplot(data, aes(x = median_income,
+                 y = flood)) +
+  geom_point(color = "darkblue",
+             size = 3) +
+  geom_smooth(
+    method = "lm",
+    color = "red",
+    se = TRUE
+  ) +
+  labs(
+    title = "Flood Insurance Costs vs. Median Income",
+    x = "Median Household Income ($)",
+    y = "Flood Insurance Cost ($)"
+  ) +
+  theme_minimal()
+
+# ==========================================
+# 10. Correlation Analysis
+# ==========================================
+
+numeric_data <- data %>%
+  select(flood, median_income)
+
+correlations <- cor(numeric_data)
+
+print(correlations)
+
+corrplot(
+  correlations,
+  method = "color",
+  type = "upper",
+  addCoef.col = "black",
+  tl.col = "black",
+  title = "Correlation Between Flood Insurance and Income",
+  mar = c(0, 0, 2, 0)
+)
+
+# ==========================================
+# 11. Linear Regression
+# ==========================================
+
+model <- lm(flood ~ median_income, data = data)
+
+summary(model)
+
+# Add predicted flood insurance costs
+data$predicted_flood <- predict(model)
+
+# ==========================================
+# 12. Regression Diagnostics
+# ==========================================
+
+par(mfrow = c(2, 2))
+plot(model)
+par(mfrow = c(1, 1))
+
+# ==========================================
+# 13. Identify Highest and Lowest Costs
+# ==========================================
+
+highest_flood <- data %>%
+  arrange(desc(flood)) %>%
+  head(5)
+
+lowest_flood <- data %>%
+  arrange(flood) %>%
+  head(5)
+
+print(highest_flood)
+print(lowest_flood)
+
+# ==========================================
+# 14. Identify Highest and Lowest Incomes
+# ==========================================
+
+highest_income <- data %>%
+  arrange(desc(median_income)) %>%
+  head(5)
+
+lowest_income <- data %>%
+  arrange(median_income) %>%
+  head(5)
+
+print(highest_income)
+print(lowest_income)
+
+# ==========================================
+# 15. Save Results
+# ==========================================
+
+write.csv(data,
+          "flood_income_data.csv",
+          row.names = FALSE)
+
+write.csv(highest_flood,
+          "highest_flood_costs.csv",
+          row.names = FALSE)
+
+write.csv(lowest_flood,
+          "lowest_flood_costs.csv",
+          row.names = FALSE)
+
+# End of Analysis
+
+model <- lm(flood ~ median_income, data = data)
+summary(model)
